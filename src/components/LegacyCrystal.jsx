@@ -14,9 +14,9 @@ export default function LegacyCrystal({
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9, y: 40 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 1, delay: 3.0, ease }}
+      initial={{ opacity: 0, scale: 0.86, y: 44, filter: 'blur(14px)' }}
+      animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 1.5, delay: 1.95, ease }}
       className={`legacy-crystal-stage${entering ? ' is-entering' : ''}`}
     >
       <button

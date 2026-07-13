@@ -14,7 +14,7 @@ function seededRandom(seed) {
 const starRandom = seededRandom(303);
 const particleRandom = seededRandom(404);
 
-const distantStars = Array.from({ length: 90 }, (_, i) => {
+const distantStars = Array.from({ length: 70 }, (_, i) => {
   const rand = starRandom;
   let top;
   let left;
@@ -46,7 +46,7 @@ const distantStars = Array.from({ length: 90 }, (_, i) => {
   };
 });
 
-const dustMotes = Array.from({ length: 24 }, (_, i) => {
+const dustMotes = Array.from({ length: 16 }, (_, i) => {
   const rand = particleRandom;
   const angle = rand() * Math.PI * 2;
   const dist = 8 + rand() * 28;
@@ -61,9 +61,9 @@ const dustMotes = Array.from({ length: 24 }, (_, i) => {
   };
 });
 
-const spiralParticles = Array.from({ length: 30 }, (_, i) => {
+const spiralParticles = Array.from({ length: 20 }, (_, i) => {
   const rand = particleRandom;
-  const zone = i < 10 ? 'inner' : i < 20 ? 'middle' : 'outer';
+  const zone = i < 7 ? 'inner' : i < 14 ? 'middle' : 'outer';
   const radius =
     zone === 'inner'
       ? 80 + rand() * 60

@@ -7,7 +7,9 @@ import {
 } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  DEFAULT_YEAR,
   FILTERS,
+  LIBRARY_STATS,
   allCollections,
   libraryFields,
   spotlightCollections,
@@ -16,6 +18,7 @@ import Monolith from './library/Book';
 import WarpTransition from './warp/WarpTransition';
 import ProjectDetail from './ProjectDetail';
 import { cosmosFor } from './warp/warpConfig';
+import { createAmbience } from './ambientAudio';
 
 const ease = [0.22, 1, 0.36, 1];
 const IDLE_MS = 4500;
@@ -53,7 +56,8 @@ export default function LegacyLibrary() {
   const [selectedId, setSelectedId] = useState(
     suggestion?.id ?? spotlightCollections[0]?.id ?? allCollections[0]?.id,
   );
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(DEFAULT_YEAR);
+  const [isFiltering, setIsFiltering] = useState(false);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('explore');
   const [ready, setReady] = useState(false);
@@ -63,6 +67,10 @@ export default function LegacyLibrary() {
   const [suggestVisible, setSuggestVisible] = useState(true);
   const [warp, setWarp] = useState(null); // { origin, tint, warm, collection } — el viaje en curso
   const [openId, setOpenId] = useState(null); // proyecto al que ya se llegó
+  const [muted, setMuted] = useState(false); // ambiente interestelar
+
+  const ambienceRef = useRef(null);
+  const filterTimerRef = useRef(0);
 
   const rootRef = useRef(null);
   const worldRef = useRef(null);
@@ -111,6 +119,17 @@ export default function LegacyLibrary() {
     [suggestion],
   );
 
+  /* Clasificación por disciplina — color por dirección cósmica, con conteo. */
+  const categories = useMemo(() => {
+    const map = new Map();
+    allCollections.forEach((c) => {
+      const entry = map.get(c.category);
+      if (entry) entry.count += 1;
+      else map.set(c.category, { name: c.category, color: cosmosFor(c).tint, count: 1 });
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, []);
+
   const fields = useMemo(() => {
     return libraryFields
       .map((field) => ({
@@ -135,6 +154,54 @@ export default function LegacyLibrary() {
     const t = window.setTimeout(() => setReady(true), 180);
     return () => window.clearTimeout(t);
   }, []);
+
+  /* Cambio de filtro con crossfade — el mundo se atenúa/desenfoca, se hace el
+     swap oculto, y vuelve. Evita el salto abrupto al elegir un año. */
+  const changeFilter = useCallback(
+    (id) => {
+      markInteract();
+      if (id === filter) return;
+      setIsFiltering(true);
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = window.setTimeout(() => {
+        setFilter(id);
+        // La selección salta al primer libro del nuevo año (siempre hay foco válido)
+        const firstOfYear = allCollections.find((c) => c.year === id);
+        if (firstOfYear) setSelectedId(firstOfYear.id);
+        setIsFiltering(false);
+      }, 260);
+    },
+    [markInteract, filter],
+  );
+
+  useEffect(() => () => window.clearTimeout(filterTimerRef.current), []);
+
+  /* Ambiente interestelar — nace al llegar al archivo (ya hubo gesto: el
+     cristal). Si el navegador lo suspende, revive con la primera interacción. */
+  useEffect(() => {
+    const amb = createAmbience();
+    ambienceRef.current = amb;
+    if (!amb.available) {
+      setMuted(true);
+      return undefined;
+    }
+    const kick = () => amb.start();
+    kick();
+    window.addEventListener('pointerdown', kick, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', kick);
+      amb.stop();
+    };
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    const amb = ambienceRef.current;
+    if (!amb || !amb.available) return;
+    amb.start();
+    const nowMuted = amb.toggle();
+    setMuted(nowMuted);
+    markInteract();
+  }, [markInteract]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -165,8 +232,10 @@ export default function LegacyLibrary() {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
+    let frame = 0;
 
     const tick = () => {
+      frame += 1;
       const root = rootRef.current;
       const world = worldRef.current;
       const voidEl = voidRef.current;
@@ -240,7 +309,10 @@ export default function LegacyLibrary() {
           voidEl.style.setProperty('--atm-y', `${ay.toFixed(2)}px`);
         }
 
-        if (m === 'explore') {
+        /* Proximidad (scale/brillo por cercanía del puntero): lee rects de los
+           libros, lo que fuerza reflow. Se actualiza a ~30fps (1 de cada 2
+           frames) — imperceptible visualmente, mitad de coste en el hilo. */
+        if (m === 'explore' && frame % 2 === 0) {
           const px = pointer.current.px;
           const py = pointer.current.py;
           let nearestD = Infinity;
@@ -421,13 +493,19 @@ export default function LegacyLibrary() {
         selectedId ? ' has-focus' : ''
       }${idle ? ' is-idle' : ''}${overBook ? ' is-over-book' : ''}${
         toolsOpen ? ' tools-open' : ''
-      }${warp ? ' is-warping' : ''}${openId ? ' has-project' : ''} mode-${mode}`}
+      }${warp ? ' is-warping' : ''}${openId ? ' has-project' : ''}${
+        isFiltering ? ' is-filtering' : ''
+      } mode-${mode}`}
       aria-label="Espacio LEGACY"
       onPointerMove={onPointerMove}
       onPointerDown={markInteract}
     >
       <div className="sp-void" ref={voidRef} aria-hidden>
         <div className="sp-grain" />
+        <div className="sp-nebula" />
+        <div className="sp-aurora" />
+        <div className="sp-starfield" />
+        <div className="sp-starfield sp-starfield-far" />
         <div className="sp-haze" />
         <div className="sp-light" />
         <div className="sp-dust" />
@@ -443,6 +521,43 @@ export default function LegacyLibrary() {
 
       <div className="sp-cursor" ref={cursorRef} aria-hidden />
 
+      {/* Cabecera del archivo — da escala e institución */}
+      <motion.header
+        className="sp-masthead"
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.4, ease }}
+      >
+        <span className="sp-masthead-mark legacy-wordmark">LEGACY</span>
+        <span className="sp-masthead-stat">
+          <strong>{LIBRARY_STATS.preservedTotal}</strong>{' '}
+          {LIBRARY_STATS.preservedLabel.toLowerCase()}
+        </span>
+        <span className="sp-masthead-inst">{LIBRARY_STATS.institution}</span>
+      </motion.header>
+
+      {/* Leyenda de categorías — el mapa de colores del cosmos */}
+      <motion.aside
+        className="sp-legend"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.6, ease }}
+        aria-label="Clasificación por disciplina"
+      >
+        <span className="sp-legend-head">Clasificación</span>
+        {categories.map((c) => (
+          <span key={c.name} className="sp-legend-item">
+            <span
+              className="sp-legend-dot"
+              style={{ '--cat': c.color }}
+              aria-hidden
+            />
+            <span className="sp-legend-name">{c.name}</span>
+            <span className="sp-legend-count">{c.count}</span>
+          </span>
+        ))}
+      </motion.aside>
+
       <div className="sp-stage">
         <motion.div
           ref={worldRef}
@@ -453,7 +568,15 @@ export default function LegacyLibrary() {
         >
           {fields.map((field) => (
             <div key={field.id} className="sp-field" data-year={field.year}>
-              <p className="sp-monument">{field.year}</p>
+              <div className="sp-monument" aria-hidden>
+                <span className="sp-monument-year legacy-wordmark">
+                  {field.year}
+                </span>
+                <span className="sp-monument-tag">
+                  <span className="sp-monument-line" />
+                  Promoción · {field.collections.length} colecciones
+                </span>
+              </div>
               <div className="sp-horizon" aria-hidden />
               <div className="sp-field-space">
                 {field.collections.map((collection) => (
@@ -480,7 +603,7 @@ export default function LegacyLibrary() {
         {suggestVisible && suggested && mode === 'explore' && ready && (
           <motion.button
             type="button"
-            className="sp-suggest"
+            className="sp-suggest lg"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
@@ -497,7 +620,20 @@ export default function LegacyLibrary() {
       <div className="sp-hud">
         <button
           type="button"
-          className="sp-tool-reveal"
+          className={`sp-sound lg${muted ? ' is-muted' : ''}`}
+          aria-label={muted ? 'Activar ambiente' : 'Silenciar ambiente'}
+          aria-pressed={!muted}
+          onClick={toggleSound}
+        >
+          <span className="sp-sound-wave" aria-hidden>
+            ♪
+          </span>
+          <span className="sp-sound-slash" aria-hidden />
+        </button>
+
+        <button
+          type="button"
+          className="sp-tool-reveal lg"
           aria-label="Buscar"
           onClick={() => {
             setToolsOpen(true);
@@ -509,7 +645,7 @@ export default function LegacyLibrary() {
         </button>
 
         <div className="sp-tools">
-          <label className="sp-spotlight">
+          <label className="sp-spotlight lg">
             <span className="sp-spotlight-icon" aria-hidden>
               ⌕
             </span>
@@ -533,7 +669,7 @@ export default function LegacyLibrary() {
             <kbd>⌘K</kbd>
           </label>
 
-          <div className="sp-capsule" role="tablist" aria-label="Filtros">
+          <div className="sp-capsule lg" role="tablist" aria-label="Filtros">
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -541,10 +677,7 @@ export default function LegacyLibrary() {
                 role="tab"
                 aria-selected={filter === item.id}
                 className={`sp-pill${filter === item.id ? ' is-active' : ''}`}
-                onClick={() => {
-                  setFilter(item.id);
-                  markInteract();
-                }}
+                onClick={() => changeFilter(item.id)}
               >
                 {item.label}
               </button>

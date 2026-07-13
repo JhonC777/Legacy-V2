@@ -10,13 +10,14 @@ export const LIBRARY_STATS = {
   label: 'Biblioteca',
 };
 
+/* El archivo se recorre por promoción: se ve un año a la vez. */
 export const FILTERS = [
-  { id: 'all', label: 'Todo' },
   { id: '2025', label: '2025' },
   { id: '2024', label: '2024' },
   { id: '2023', label: '2023' },
-  { id: 'favorites', label: '★' },
 ];
+
+export const DEFAULT_YEAR = '2025';
 
 export const MATERIALS = ['aluminum', 'ceramic', 'stone', 'titanium', 'copper'];
 
