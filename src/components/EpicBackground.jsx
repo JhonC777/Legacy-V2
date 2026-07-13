@@ -14,29 +14,50 @@ function seededRandom(seed) {
 const starRandom = seededRandom(303);
 const particleRandom = seededRandom(404);
 
-const distantStars = Array.from({ length: 50 }, (_, i) => {
+const distantStars = Array.from({ length: 90 }, (_, i) => {
   const rand = starRandom;
   let top;
   let left;
   let attempts = 0;
+  // Keep a soft clear zone around the crystal focus (~50%, 56%)
+  const focusY = 56;
 
   do {
     top = 2 + rand() * 96;
     left = 2 + rand() * 96;
     const dx = left - 50;
-    const dy = top - 50;
+    const dy = top - focusY;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > 28 || attempts > 8) break;
+    if (dist > 18 || attempts > 8) break;
     attempts += 1;
   } while (true);
+
+  const nearCore = Math.sqrt((left - 50) ** 2 + (top - focusY) ** 2) < 35;
+  const size = nearCore && rand() > 0.72 ? 2 : 1;
 
   return {
     id: i,
     top: `${top}%`,
     left: `${left}%`,
-    opacity: 0.2 + rand() * 0.3,
+    size,
+    opacity: (nearCore ? 0.28 : 0.14) + rand() * 0.4,
     delay: `${-(rand() * 8)}s`,
-    duration: `${4 + rand() * 4}s`,
+    duration: `${4 + rand() * 5}s`,
+  };
+});
+
+const dustMotes = Array.from({ length: 24 }, (_, i) => {
+  const rand = particleRandom;
+  const angle = rand() * Math.PI * 2;
+  const dist = 8 + rand() * 28;
+  return {
+    id: i,
+    top: `${56 + Math.sin(angle) * dist}%`,
+    left: `${50 + Math.cos(angle) * dist * 1.15}%`,
+    size: 2 + Math.floor(rand() * 4),
+    opacity: 0.08 + rand() * 0.18,
+    delay: `${-(rand() * 10)}s`,
+    duration: `${10 + rand() * 10}s`,
   };
 });
 
@@ -246,24 +267,24 @@ export default function EpicBackground() {
 
         <div className="nebula-storm-layer absolute inset-0">
           <motion.div
-            className="nebula-core-wrap absolute left-1/2 top-1/2"
+            className="nebula-focus absolute left-1/2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 2, delay: 0.5, ease }}
+            transition={{ duration: 2.2, delay: 0.4, ease }}
           >
+            <div className="nebula-veil cosmos-animate" />
+            <div className="nebula-disk cosmos-animate" />
+            <div className="nebula-filament nebula-filament-1 cosmos-animate" />
+            <div className="nebula-filament nebula-filament-2 cosmos-animate" />
+            <div className="nebula-filament nebula-filament-3 cosmos-animate" />
             <div className="nebula-core cosmos-animate" />
-          </motion.div>
-
-          <motion.div
-            className="nebula-arms-wrap absolute left-1/2 top-1/2"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1.5, delay: 1.0, ease }}
-          >
+            <div className="nebula-hot-core cosmos-animate" />
             <div className="nebula-arm nebula-arm-1 cosmos-animate" />
             <div className="nebula-arm nebula-arm-2 cosmos-animate" />
             <div className="nebula-arm nebula-arm-3 cosmos-animate" />
             <div className="nebula-arm nebula-arm-4 cosmos-animate" />
+            <div className="nebula-arm nebula-arm-5 cosmos-animate" />
+            <div className="nebula-arm nebula-arm-6 cosmos-animate" />
           </motion.div>
         </div>
 
@@ -280,9 +301,26 @@ export default function EpicBackground() {
               style={{
                 top: star.top,
                 left: star.left,
+                width: star.size,
+                height: star.size,
                 '--star-base': star.opacity,
                 animationDelay: star.delay,
                 animationDuration: star.duration,
+              }}
+            />
+          ))}
+          {dustMotes.map((mote) => (
+            <div
+              key={`dust-${mote.id}`}
+              className="nebula-dust-mote cosmos-animate absolute rounded-full"
+              style={{
+                top: mote.top,
+                left: mote.left,
+                width: mote.size,
+                height: mote.size,
+                '--dust-base': mote.opacity,
+                animationDelay: mote.delay,
+                animationDuration: mote.duration,
               }}
             />
           ))}

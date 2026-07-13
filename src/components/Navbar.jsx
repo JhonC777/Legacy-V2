@@ -41,7 +41,7 @@ export default function Navbar({ forceVisible = false }) {
     >
       <a
         href="#inicio"
-        className="relative z-[2] pl-12 text-[17px] font-semibold tracking-[0.22em] text-[#1d1d1f] transition-colors duration-300"
+        className="legacy-wordmark relative z-[2] pl-12 text-[17px] font-semibold tracking-[0.22em] text-[#1d1d1f] transition-colors duration-300"
       >
         LEGACY
       </a>
