@@ -42,6 +42,19 @@ export default function ProjectDetail({ collection, onBack }) {
         aria-hidden
       />
       <div className="pd-void" aria-hidden />
+      <div className="pd-stars" aria-hidden />
+
+      {/* Eco de la lente gravitacional — el destino al que se viajó, ahora en calma */}
+      <motion.div
+        className="pd-ring"
+        initial={{ opacity: 0, scale: 0.7 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 2.4, ease, delay: 0.3 }}
+        aria-hidden
+      >
+        <span className="pd-ring-disk" />
+        <span className="pd-ring-halo" />
+      </motion.div>
 
       <motion.button
         type="button"

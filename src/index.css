@@ -2903,10 +2903,82 @@ body {
   color: rgba(242, 237, 230, 0.4);
 }
 
+/* Polvo estelar a la deriva — la sala sigue estando en el cosmos */
+.pd-stars {
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 22%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.2px 1.2px at 78% 14%, rgba(210, 225, 255, 0.6), transparent),
+    radial-gradient(1px 1px at 32% 68%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.6px 1.6px at 62% 52%, rgba(232, 200, 160, 0.55), transparent),
+    radial-gradient(1px 1px at 88% 78%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.2px 1.2px at 46% 88%, rgba(200, 215, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 22% 46%, rgba(255, 255, 255, 0.4), transparent);
+  opacity: 0.55;
+  animation: pd-drift 46s linear infinite;
+}
+@keyframes pd-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(2.5%, -3.5%, 0);
+  }
+}
+
+/* Eco de la lente gravitacional — el pozo al que se viajó, ahora sereno y lejano */
+.pd-ring {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  z-index: 1;
+  width: min(78vw, 900px);
+  height: min(78vw, 900px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.pd-ring-disk,
+.pd-ring-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: rotateX(72deg);
+}
+.pd-ring-disk {
+  border: 1px solid color-mix(in srgb, var(--pd-warm) 55%, transparent);
+  box-shadow:
+    0 0 40px color-mix(in srgb, var(--pd-warm) 28%, transparent),
+    inset 0 0 60px color-mix(in srgb, var(--pd-warm) 14%, transparent);
+  animation: pd-spin 60s linear infinite;
+}
+.pd-ring-halo {
+  border: 1px solid color-mix(in srgb, var(--pd-tint) 30%, transparent);
+  scale: 1.34;
+  opacity: 0.5;
+  animation: pd-spin 90s linear infinite reverse;
+}
+@keyframes pd-spin {
+  0% {
+    transform: rotateX(72deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(72deg) rotateZ(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sp-root.is-warping .sp-world {
     animation: none;
     opacity: 0;
     transition: opacity 300ms ease;
+  }
+  .pd-stars,
+  .pd-ring-disk,
+  .pd-ring-halo {
+    animation: none;
   }
 }
